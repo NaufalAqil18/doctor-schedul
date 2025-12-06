@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Penjadwalan Dokter - Klinik Sehat</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Sistem Penjadwalan Dokter</h1>
+            <p>Klinik Sehat - Design Patterns (Singleton, Factory, Strategy, Observer)</p>
+            <div class="db-status">
+                <strong>💾 Database:</strong> SQLite (database.db) | 
+                <strong>🔌 Status:</strong> <span id="dbStatus">Connecting...</span>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Alert Box -->
+            <div id="alertBox" class="alert"></div>
+
+            <!-- Main Menu -->
+            <div id="mainMenu" class="section active">
+                <div class="menu-grid">
+                    <div class="menu-card" onclick="showSection('patientMenu')">
+                        <h3>👤 Menu Pasien</h3>
+                        <p>Registrasi, Login, dan Booking Konsultasi</p>
+                    </div>
+                    <div class="menu-card" onclick="showSection('doctorMenu')">
+                        <h3>👨‍⚕️ Menu Dokter</h3>
+                        <p>Kelola Jadwal dan Konsultasi</p>
+                    </div>
+                    <div class="menu-card" onclick="showSection('adminLogin')">
+                        <h3>🔐 Admin</h3>
+                        <p>Login Admin & Kelola Data</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Patient Menu -->
+            <div id="patientMenu" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('mainMenu')">← Kembali</button>
+                <div class="menu-grid">
+                    <div class="menu-card" onclick="showSection('registerPatient')">
+                        <h3>📝 Registrasi</h3>
+                        <p>Daftar Akun Baru</p>
+                    </div>
+                    <div class="menu-card" onclick="showSection('loginPatient')">
+                        <h3>🔐 Login Pasien</h3>
+                        <p>Masuk ke Akun Anda</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Register Patient -->
+            <div id="registerPatient" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('patientMenu')">← Kembali</button>
+                <div class="card">
+                    <h3>📝 Registrasi Pasien Baru (Factory Method Pattern)</h3>
+                    <form id="registerForm" onsubmit="registerPatient(event)">
+                        <div class="form-group">
+                            <label>Nama Lengkap:</label>
+                            <input type="text" id="regName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email:</label>
+                            <input type="email" id="regEmail" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password:</label>
+                            <input type="password" id="regPassword" minlength="6" required>
+                            <small style="color: #666;">Minimal 6 karakter</small>
+                        </div>
+                        <div class="form-group">
+                            <label>Telepon:</label>
+                            <input type="tel" id="regPhone" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Alamat:</label>
+                            <textarea id="regAddress" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Daftar</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Login Patient -->
+            <div id="loginPatient" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('patientMenu')">← Kembali</button>
+                <div class="card">
+                    <h3>🔐 Login Pasien</h3>
+                    <form id="loginForm" onsubmit="loginPatient(event)">
+                        <div class="form-group">
+                            <label>Email:</label>
+                            <input type="email" id="loginEmail" placeholder="contoh@email.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password:</label>
+                            <input type="password" id="loginPassword" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Patient Dashboard -->
+            <div id="patientDashboard" class="section">
+                <button class="btn btn-secondary back-btn" onclick="logoutPatient()">🚪 Logout</button>
+                <h2>Selamat Datang, <span id="patientName"></span></h2>
+                <div class="menu-grid" style="margin-top: 20px;">
+                    <div class="menu-card" onclick="loadDoctorsList()">
+                        <h3>👨‍⚕️ Lihat Dokter</h3>
+                        <p>Daftar Dokter & Jadwal</p>
+                    </div>
+                    <div class="menu-card" onclick="showBookingSection()">
+                        <h3>📅 Booking</h3>
+                        <p>Pesan Jadwal Konsultasi</p>
+                    </div>
+                    <div class="menu-card" onclick="viewPatientHistory()">
+                        <h3>📜 Riwayat</h3>
+                        <p>Lihat Riwayat Konsultasi</p>
+                    </div>
+                    <div class="menu-card" onclick="changeNotificationStrategy()">
+                        <h3>🔔 Notifikasi</h3>
+                        <p>Ubah Metode Notifikasi</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View Doctors -->
+            <div id="viewDoctors" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('patientDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>👨‍⚕️ Daftar Dokter & Jadwal</h3>
+                    <div id="doctorList" class="loading">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Booking Appointment -->
+            <div id="bookingAppointment" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('patientDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>📅 Booking Jadwal Konsultasi (Observer Pattern)</h3>
+                    <div id="bookingScheduleList" class="loading">Loading...</div>
+                    <form id="bookingForm" onsubmit="bookAppointment(event)" style="margin-top: 20px;">
+                        <div class="form-group">
+                            <label>Pilih ID Jadwal:</label>
+                            <input type="text" id="scheduleId" placeholder="Contoh: S001" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Booking Sekarang</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Patient History -->
+            <div id="patientHistory" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('patientDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>📜 Riwayat Booking & Konsultasi</h3>
+                    <p style="color: #666; margin-bottom: 20px;">Berikut adalah semua appointment Anda, baik yang sudah selesai maupun yang masih dalam status booked.</p>
+                    <div id="historyList" class="loading">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Doctor Menu -->
+            <div id="doctorMenu" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('mainMenu')">← Kembali</button>
+                <div class="card">
+                    <h3>👨‍⚕️ Login Dokter</h3>
+                    <form id="doctorLoginForm" onsubmit="loginDoctor(event)">
+                        <div class="form-group">
+                            <label>ID Dokter:</label>
+                            <input type="text" id="doctorLoginId" placeholder="Contoh: D001" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Doctor Dashboard -->
+            <div id="doctorDashboard" class="section">
+                <button class="btn btn-secondary back-btn" onclick="logoutDoctor()">🚪 Logout</button>
+                <h2>Selamat Datang, Dr. <span id="doctorName"></span></h2>
+                <div class="stats-grid" style="margin-top: 20px;">
+                    <div class="stat-card">
+                        <h4 id="totalSchedules">0</h4>
+                        <p>Total Jadwal</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4 id="availableSchedules">0</h4>
+                        <p>Jadwal Tersedia</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4 id="totalAppointments">0</h4>
+                        <p>Total Appointment</p>
+                    </div>
+                </div>
+                <div class="menu-grid">
+                    <div class="menu-card" onclick="viewDoctorSchedule()">
+                        <h3>📅 Jadwal Saya</h3>
+                        <p>Lihat Semua Jadwal</p>
+                    </div>
+                    <div class="menu-card" onclick="viewDoctorAppointments()">
+                        <h3>📋 Appointment</h3>
+                        <p>Daftar Appointment</p>
+                    </div>
+                    <div class="menu-card" onclick="showSection('completeConsultation')">
+                        <h3>✅ Selesaikan</h3>
+                        <p>Selesaikan Konsultasi</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Doctor Schedule View -->
+            <div id="doctorScheduleView" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('doctorDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>📅 Jadwal Praktek Saya</h3>
+                    <div id="doctorScheduleList" class="loading">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Doctor Appointments -->
+            <div id="doctorAppointmentsView" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('doctorDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>📋 Daftar Appointment</h3>
+                    <div id="doctorAppointmentsList" class="loading">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Complete Consultation -->
+            <div id="completeConsultation" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('doctorDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>✅ Selesaikan Konsultasi (Observer Pattern)</h3>
+                    <form id="consultationForm" onsubmit="completeConsultation(event)">
+                        <div class="form-group">
+                            <label>ID Appointment:</label>
+                            <input type="text" id="appointmentId" placeholder="Contoh: A001" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Diagnosis:</label>
+                            <input type="text" id="diagnosis" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Catatan:</label>
+                            <textarea id="notes" rows="4" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Selesaikan Konsultasi</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Admin Login -->
+            <div id="adminLogin" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('mainMenu')">← Kembali</button>
+                <div class="card">
+                    <h3>🔐 Login Admin</h3>
+                    <form id="adminLoginForm" onsubmit="loginAdmin(event)">
+                        <div class="form-group">
+                            <label>Username:</label>
+                            <input type="text" id="adminUsername" placeholder="admin" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password:</label>
+                            <input type="password" id="adminPassword" placeholder="admin123" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </form>
+                    <p style="margin-top: 15px; color: #666; font-size: 0.9em;">
+                        Default: username=admin, password=admin123
+                    </p>
+                </div>
+            </div>
+
+            <!-- Admin Dashboard -->
+            <div id="adminDashboard" class="section">
+                <button class="btn btn-secondary back-btn" onclick="logoutAdmin()">🚪 Logout</button>
+                <h2>Admin Dashboard - <span id="adminName"></span></h2>
+                <div class="menu-grid" style="margin-top: 20px;">
+                    <div class="menu-card" onclick="loadAdminPatients()">
+                        <h3>👥 Kelola Pasien</h3>
+                        <p>CRUD Data Pasien</p>
+                    </div>
+                    <div class="menu-card" onclick="loadAdminDoctors()">
+                        <h3>👨‍⚕️ Kelola Dokter</h3>
+                        <p>CRUD Data Dokter</p>
+                    </div>
+                    <div class="menu-card" onclick="loadAdminSchedules()">
+                        <h3>📅 Kelola Jadwal</h3>
+                        <p>Tambah & Kelola Jadwal</p>
+                    </div>
+                    <div class="menu-card" onclick="loadAdminAppointments()">
+                        <h3>📋 Kelola Appointment</h3>
+                        <p>Lihat & Hapus Appointment</p>
+                    </div>
+                    <div class="menu-card" onclick="loadAdminHistories()">
+                        <h3>📜 Kelola Riwayat</h3>
+                        <p>Edit & Hapus Riwayat Konsultasi</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin - Manage Patients -->
+            <div id="adminPatients" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('adminDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>👥 Kelola Pasien</h3>
+                    <div id="adminPatientsList" class="loading">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Admin - Manage Doctors -->
+            <div id="adminDoctors" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('adminDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>👨‍⚕️ Kelola Dokter</h3>
+                    <div style="margin-bottom: 20px;">
+                        <button class="btn btn-primary" onclick="showSection('adminAddDoctor')">➕ Tambah Dokter</button>
+                    </div>
+                    <div id="adminDoctorsList" class="loading">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Admin - Add Doctor -->
+            <div id="adminAddDoctor" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('adminDoctors')">← Kembali</button>
+                <div class="card">
+                    <h3>➕ Tambah Dokter Baru</h3>
+                    <form id="adminAddDoctorForm" onsubmit="adminAddDoctor(event)">
+                        <div class="form-group">
+                            <label>Nama Dokter:</label>
+                            <input type="text" id="adminDoctorName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Spesialisasi:</label>
+                            <input type="text" id="adminDoctorSpecialization" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Tambah Dokter</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Admin - Manage Schedules -->
+            <div id="adminSchedules" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('adminDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>📅 Kelola Jadwal</h3>
+                    <div style="margin-bottom: 20px;">
+                        <button class="btn btn-primary" onclick="showAdminAddSchedule()">➕ Tambah Jadwal</button>
+                    </div>
+                    <div id="adminSchedulesList" class="loading">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Admin - Add Schedule -->
+            <div id="adminAddSchedule" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('adminSchedules')">← Kembali</button>
+                <div class="card">
+                    <h3>➕ Tambah Jadwal Baru</h3>
+                    <form id="adminAddScheduleForm" onsubmit="adminAddSchedule(event)">
+                        <div class="form-group">
+                            <label>Pilih Dokter:</label>
+                            <select id="adminScheduleDoctorId" required>
+                                <option value="">-- Pilih Dokter --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tanggal:</label>
+                            <input type="date" id="adminScheduleDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Jam Mulai:</label>
+                            <input type="time" id="adminScheduleStart" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Jam Selesai:</label>
+                            <input type="time" id="adminScheduleEnd" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Tambah Jadwal</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Admin - Manage Appointments -->
+            <div id="adminAppointments" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('adminDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>📋 Kelola Appointment</h3>
+                    <div id="adminAppointmentsList" class="loading">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Admin - Manage Histories -->
+            <div id="adminHistories" class="section">
+                <button class="btn btn-secondary back-btn" onclick="showSection('adminDashboard')">← Kembali</button>
+                <div class="card">
+                    <h3>📜 Kelola Riwayat Konsultasi</h3>
+                    <div id="adminHistoriesList" class="loading">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

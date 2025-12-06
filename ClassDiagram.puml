@@ -1,0 +1,392 @@
+@startuml Doctor Scheduling System - Class Diagram
+
+title Sistem Penjadwalan Dokter\nDesign Patterns: Singleton, Factory Method, Strategy, Observer
+
+' ==================== OBSERVER PATTERN ====================
+package "Observer Pattern" #LightBlue {
+    interface Observer {
+        + update(message: String): void
+    }
+    
+    abstract class Subject {
+        - observers: List<Observer>
+        + attach(observer: Observer): void
+        + detach(observer: Observer): void
+        + notifyObservers(message: String): void
+    }
+}
+
+' ==================== STRATEGY PATTERN ====================
+package "Strategy Pattern" #LightGreen {
+    interface NotificationStrategy {
+        + sendNotification(recipient: String, message: String): void
+    }
+    
+    class EmailNotification {
+        + sendNotification(recipient: String, message: String): void
+    }
+    
+    class SMSNotification {
+        + sendNotification(recipient: String, message: String): void
+    }
+    
+    class WhatsAppNotification {
+        + sendNotification(recipient: String, message: String): void
+    }
+    
+    class NotificationContext {
+        - strategy: NotificationStrategy
+        + setStrategy(strategy: NotificationStrategy): void
+        + sendNotification(recipient: String, message: String): void
+    }
+}
+
+' ==================== MODEL CLASSES ====================
+package "Domain Models" #LightYellow {
+    class Patient {
+        - id: String
+        - name: String
+        - email: String
+        - phone: String
+        - address: String
+        - password: String
+        - notificationContext: NotificationContext
+        + Patient(id, name, email, phone, address)
+        + setNotificationStrategy(strategy: NotificationStrategy): void
+        + update(message: String): void
+        + getId(): String
+        + getName(): String
+        + getEmail(): String
+        + getPhone(): String
+        + getAddress(): String
+    }
+    
+    class Doctor {
+        - id: String
+        - name: String
+        - specialization: String
+        - notificationContext: NotificationContext
+        + Doctor(id, name, specialization)
+        + setNotificationStrategy(strategy: NotificationStrategy): void
+        + update(message: String): void
+        + getId(): String
+        + getName(): String
+        + getSpecialization(): String
+    }
+    
+    class Schedule {
+        - id: String
+        - doctor_id: String
+        - date: Date
+        - start_time: Time
+        - end_time: Time
+        - is_available: Boolean
+        + Schedule(id, doctor_id, date, start_time, end_time)
+        + setAvailable(available: Boolean): void
+        + getId(): String
+        + getDoctorId(): String
+        + getDate(): Date
+        + getStartTime(): Time
+        + getEndTime(): Time
+        + isAvailable(): Boolean
+    }
+    
+    class Appointment {
+        - id: String
+        - patient_id: String
+        - schedule_id: String
+        - booking_date: Date
+        - status: String
+        - observers: List<Observer>
+        + Appointment(id, patient_id, schedule_id)
+        + setStatus(status: String): void
+        + attach(observer: Observer): void
+        + detach(observer: Observer): void
+        + notifyObservers(message: String): void
+        + getId(): String
+        + getPatientId(): String
+        + getScheduleId(): String
+        + getBookingDate(): Date
+        + getStatus(): String
+    }
+    
+    class ConsultationHistory {
+        - id: String
+        - appointment_id: String
+        - consultation_date: Date
+        - diagnosis: String
+        - notes: String
+        + ConsultationHistory(id, appointment_id, diagnosis, notes)
+        + getId(): String
+        + getAppointmentId(): String
+        + getConsultationDate(): Date
+        + getDiagnosis(): String
+        + getNotes(): String
+    }
+    
+    class Admin {
+        - id: String
+        - username: String
+        - password: String
+        - name: String
+        + Admin(id, username, password, name)
+        + getId(): String
+        + getUsername(): String
+        + getName(): String
+    }
+}
+
+' ==================== SINGLETON PATTERN ====================
+package "Singleton Pattern" #LightCoral {
+    class Database <<Singleton>> {
+        - {static} instance: Database
+        - db: SQLite.Database
+        - Database()
+        + {static} getInstance(): Database
+        + generateId(prefix: String, counter: Integer): String
+        + getNextCounter(counterName: String, callback): void
+        + initializeDatabase(): void
+        + initializeSampleData(): void
+    }
+}
+
+' ==================== FACTORY METHOD PATTERN ====================
+package "Factory Method Pattern" #LightPink {
+    class UserFactory {
+        - db: Database
+        + generateId(prefix: String, counter: Integer): String
+        + getNextCounter(counterName: String, callback): void
+        + createPatient(name, email, phone, address, password): Patient
+        + createDoctor(name, specialization): Doctor
+        + createSchedule(doctor_id, date, start_time, end_time): Schedule
+        + createAppointment(patient_id, schedule_id): Appointment
+        + createHistory(appointment_id, diagnosis, notes): ConsultationHistory
+    }
+}
+
+' ==================== API LAYER ====================
+package "API Layer (Backend)" #Lavender {
+    class ExpressServer {
+        - app: Express
+        - PORT: Integer
+        - db: Database
+        + initializeDatabase(): void
+        + initializeSampleData(): void
+        + generateId(prefix: String, counter: Integer): String
+        + getNextCounter(counterName: String, callback): void
+        + start(): void
+    }
+    
+    class APIEndpoints {
+        + GET /api/patients
+        + GET /api/patients/:id
+        + POST /api/patients
+        + POST /api/patients/login
+        + GET /api/doctors
+        + GET /api/doctors/:id
+        + POST /api/admin/doctors
+        + PUT /api/admin/doctors/:id
+        + DELETE /api/admin/doctors/:id
+        + GET /api/schedules
+        + GET /api/schedules/:id
+        + GET /api/schedules/doctor/:doctorId
+        + POST /api/schedules
+        + PUT /api/schedules/:id
+        + DELETE /api/admin/schedules/:id
+        + GET /api/appointments
+        + GET /api/appointments/:id
+        + GET /api/appointments/patient/:patientId
+        + GET /api/patients/:id/appointments
+        + GET /api/doctors/:id/appointments
+        + POST /api/appointments
+        + PUT /api/appointments/:id
+        + DELETE /api/admin/appointments/:id
+        + GET /api/histories
+        + GET /api/histories/patient/:patientId
+        + POST /api/histories
+        + PUT /api/admin/histories/:id
+        + DELETE /api/admin/histories/:id
+        + POST /api/admins/login
+    }
+}
+
+' ==================== FRONTEND LAYER ====================
+package "Frontend Layer" #LightCyan {
+    class PatientController {
+        + registerPatient(event): void
+        + loginPatient(event): void
+        + loadDoctorsList(): void
+        + showBookingSection(): void
+        + bookAppointment(event): void
+        + viewPatientHistory(): void
+        + chooseNotificationStrategyPatient(): void
+        + logoutPatient(): void
+    }
+    
+    class DoctorController {
+        + loginDoctor(event): void
+        + viewDoctorSchedule(): void
+        + viewDoctorAppointments(): void
+        + completeConsultation(event): void
+        + chooseNotificationStrategyDoctor(): void
+        + logoutDoctor(): void
+    }
+    
+    class AdminController {
+        + loginAdmin(event): void
+        + logoutAdmin(): void
+        + loadAdminPatients(): void
+        + loadAdminDoctors(): void
+        + loadAdminSchedules(): void
+        + loadAdminAppointments(): void
+        + loadAdminHistories(): void
+        + adminAddDoctor(event): void
+        + adminAddSchedule(event): void
+        + adminUpdatePatient(event, patientId): void
+        + adminDeletePatient(patientId, patientName): void
+        + adminUpdateDoctor(event, doctorId): void
+        + adminDeleteDoctor(doctorId, doctorName): void
+        + adminDeleteSchedule(scheduleId): void
+        + adminDeleteAppointment(appointmentId): void
+        + adminUpdateHistory(event, historyId): void
+        + adminDeleteHistory(historyId): void
+    }
+    
+    class NotificationPopup {
+        + showNotificationPopup(strategyType, recipient, message): void
+        + removeNotification(closeButton): void
+        + showLoginNotifications(userType): void
+        + getNotificationIcon(strategyType): String
+        + getStrategyType(strategy): String
+    }
+    
+    class APIClient {
+        + apiGet(endpoint): Promise
+        + apiPost(endpoint, data): Promise
+        + apiPut(endpoint, data): Promise
+        + apiDelete(endpoint): Promise
+    }
+}
+
+' ==================== RELATIONSHIPS ====================
+
+' Observer Pattern Relationships
+Observer <|.. Patient : implements
+Observer <|.. Doctor : implements
+Subject <|-- Appointment : extends
+
+' Strategy Pattern Relationships
+NotificationStrategy <|.. EmailNotification : implements
+NotificationStrategy <|.. SMSNotification : implements
+NotificationStrategy <|.. WhatsAppNotification : implements
+NotificationContext o-- NotificationStrategy : uses
+
+' Model Relationships
+Patient *-- NotificationContext : has
+Doctor *-- NotificationContext : has
+Doctor "1" *-- "0..*" Schedule : has
+Appointment "0..*" -- "1" Patient : books
+Appointment "0..*" -- "1" Schedule : reserves
+Schedule "0..*" -- "1" Doctor : belongs to
+ConsultationHistory "0..1" -- "1" Appointment : documents
+
+' Factory Pattern Relationships
+UserFactory ..> Database : uses (Singleton)
+UserFactory --> Patient : creates
+UserFactory --> Doctor : creates
+UserFactory --> Schedule : creates
+UserFactory --> Appointment : creates
+UserFactory --> ConsultationHistory : creates
+
+' Singleton Relationships
+ExpressServer ..> Database : uses (Singleton)
+Database --> Patient : manages
+Database --> Doctor : manages
+Database --> Schedule : manages
+Database --> Appointment : manages
+Database --> ConsultationHistory : manages
+Database --> Admin : manages
+
+' API Layer Relationships
+APIEndpoints ..> ExpressServer : belongs to
+ExpressServer ..> UserFactory : uses (Factory)
+
+' Frontend Relationships
+PatientController ..> APIClient : uses
+PatientController ..> Patient : creates
+PatientController ..> NotificationPopup : uses
+DoctorController ..> APIClient : uses
+DoctorController ..> Doctor : creates
+DoctorController ..> NotificationPopup : uses
+AdminController ..> APIClient : uses
+NotificationPopup ..> NotificationStrategy : uses
+APIClient ..> APIEndpoints : calls
+
+' Observer Pattern in Action
+Appointment o-- Observer : notifies >
+Patient ..> Appointment : observes
+Doctor ..> Appointment : observes
+
+' Notes
+note right of Database
+  **Singleton Pattern**
+  - Only one instance exists
+  - Manages all data persistence
+  - Controls ID generation
+  - SQLite connection
+end note
+
+note right of UserFactory
+  **Factory Method Pattern**
+  - Creates Patient objects
+  - Creates Doctor objects
+  - Generates unique IDs
+  - Abstracts object creation
+  - Backend API endpoints
+end note
+
+note right of NotificationContext
+  **Strategy Pattern**
+  - Allows runtime strategy change
+  - Encapsulates notification algorithms
+  - Patient uses Email by default
+  - Doctor uses SMS by default
+  - Popup notification simulation
+end note
+
+note right of Appointment
+  **Observer Pattern**
+  - Subject that notifies observers
+  - Patient and Doctor are observers
+  - Notifies on status changes
+  - Notifies on booking events
+  - Only notifies relevant users
+end note
+
+note bottom of ExpressServer
+  **Backend Server**
+  - Node.js + Express.js
+  - SQLite database
+  - RESTful API
+  - Implements all design patterns
+  - Admin endpoints for CRUD
+end note
+
+note right of AdminController
+  **Admin Features**
+  - Full CRUD operations
+  - Manage all entities
+  - Add/Edit/Delete functionality
+  - Schedule management
+end note
+
+note right of NotificationPopup
+  **Notification System**
+  - Popup notifications
+  - Stacking support
+  - Strategy-based display
+  - Login notifications
+  - User-specific notifications
+end note
+
+@enduml
